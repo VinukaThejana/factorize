@@ -1,4 +1,4 @@
-use crate::algorithms::{absolute_difference, prime::is_prime, pseudorandom_polynomial};
+use crate::algorithms::{absolute_difference, pseudorandom_polynomial};
 use num_bigint::{BigUint, RandBigInt};
 use num_integer::Integer;
 use num_traits::One;
@@ -47,9 +47,6 @@ pub fn pollard_rho_brent(n: &BigUint) -> Option<BigUint> {
     }
     if n.is_even() {
         return Some(two);
-    }
-    if is_prime(n, 20) {
-        return None;
     }
 
     let mut rng = rand::thread_rng();
