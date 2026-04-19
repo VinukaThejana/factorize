@@ -1,6 +1,7 @@
 use num_bigint::BigUint;
 
 pub mod pollard;
+pub mod pollard_brent;
 pub mod prime;
 
 #[inline]

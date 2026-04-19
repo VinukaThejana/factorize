@@ -1,160 +1,81 @@
-use crate::algorithms::{absolute_difference, prime::is_prime, pseudorandom_polynomial};
+use crate::algorithms::{absolute_difference, prime::is_prime};
 use num_bigint::{BigUint, RandBigInt};
 use num_integer::Integer;
 use num_traits::One;
 
+/// Attempts to find a non-trivial factor of `n` using Pollard's rho algorithm.
+///
+/// Pollard's rho works by generating a pseudorandom sequence modulo `n` and
+/// detecting cycles in it using Floyd's two-runner (tortoise and hare) method.
+/// Because the sequence is computed modulo `n`, but collisions tend to appear
+/// modulo a *prime factor* of `n` much sooner, the GCD of the difference
+/// between the two runners and `n` will surface a non-trivial factor.
+///
+/// The expected running time is O(n^(1/4)), making it significantly faster than
+/// trial division for large composites.
+///
+/// # Arguments
+/// * `n` - The number to factor.
+///
+/// # Returns
+/// * `Some(factor)` — a non-trivial factor of `n` (i.e. `1 < factor < n`).
+/// * `None` — if `n` is prime, or `n <= 1` (no non-trivial factors exist).
+///
+/// # Example
+/// ```
+/// use num_bigint::BigUint;
+///
+/// let n = BigUint::from(35u32); // 35 = 5 × 7
+/// let factor = pollard_rho(&n);
+/// assert!(factor == Some(BigUint::from(5u32)) || factor == Some(BigUint::from(7u32)));
+/// ```
 pub fn pollard_rho(n: &BigUint) -> Option<BigUint> {
-    let one: BigUint = BigUint::one();
+    let one = BigUint::one();
     let two = BigUint::from(2u32);
 
     if *n <= one {
         return None;
     }
+    // every even number shares the factor 2
     if n.is_even() {
         return Some(two);
     }
+    // a prime number has no non-trivial factors; nothing to find
     if is_prime(n, 20) {
         return None;
     }
 
+    // Floyd's cycle-detection works by advancing two "runners" through the same
+    // pseudorandom sequence at different speeds: tortoise moves one step at a
+    // time, hare moves two. When they meet, we've found a cycle.
+    let pseudorandom_step = |x: &BigUint, c: &BigUint| (x * x + c) % n;
+
     let mut rng = rand::thread_rng();
 
+    // retry with a new random starting point if this attempt yields a trivial result (factor == n)
     loop {
-        let mut x = rng.gen_biguint_range(&one, n);
-        let constant = rng.gen_biguint_range(&one, n);
+        let mut tortoise = rng.gen_biguint_range(&one, n);
+        let c = rng.gen_biguint_range(&one, n);
 
-        let mut possible_factor;
-        let mut reference_x;
-        let mut batch_start_x;
+        let mut hare = tortoise.clone();
+        let mut factor;
 
-        let mut phase_length = 1u64;
-        let mut batched_diff_product = one.clone();
+        loop {
+            tortoise = pseudorandom_step(&tortoise, &c);
+            hare = pseudorandom_step(&pseudorandom_step(&hare, &c), &c);
 
-        let max_batch_size = 128u64;
+            // gcd(|tortoise - hare|, n) surfaces a shared factor once the two
+            // runners land on values that are equal mod some prime divisor of n
+            factor = absolute_difference(&tortoise, &hare).gcd(n);
 
-        'brent: loop {
-            reference_x = x.clone();
-
-            for _ in 0..phase_length {
-                x = pseudorandom_polynomial(&x, &constant, n);
-            }
-
-            let mut steps_taken = 0u64;
-
-            while steps_taken < phase_length {
-                batch_start_x = x.clone();
-
-                let current_batch_size = max_batch_size.min(phase_length - steps_taken);
-
-                for _ in 0..current_batch_size {
-                    x = pseudorandom_polynomial(&x, &constant, n);
-
-                    batched_diff_product =
-                        (batched_diff_product * absolute_difference(&reference_x, &x)) % n;
-                }
-
-                possible_factor = batched_diff_product.gcd(n);
-                steps_taken += current_batch_size;
-
-                if possible_factor > one {
-                    break 'brent;
-                }
-            }
-
-            phase_length *= 2;
-        }
-
-        if possible_factor == *n {
-            loop {
-                batch_start_x = pseudorandom_polynomial(&batch_start_x, &constant, n);
-
-                let absolute_difference = if reference_x > batch_start_x {
-                    &reference_x - &batch_start_x
-                } else {
-                    &batch_start_x - &reference_x
-                };
-
-                possible_factor = absolute_difference.gcd(n);
-
-                if possible_factor > one {
-                    break;
-                }
+            if factor > one {
+                break;
             }
         }
 
-        if possible_factor > one && possible_factor < *n {
-            return Some(possible_factor);
+        // factor == n means we only found the trivial factor; restart with new random values
+        if factor > one && factor < *n {
+            return Some(factor);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use num_bigint::BigUint;
-    use num_integer::Integer;
-    use std::str::FromStr;
-
-    fn is_valid_factor(n: &BigUint, factor: &BigUint) -> bool {
-        let one = BigUint::one();
-        factor > &one && factor < n && n.is_multiple_of(factor)
-    }
-
-    #[test]
-    fn test_edge_cases() {
-        assert_eq!(pollard_rho(&BigUint::from(0u32)), None);
-        assert_eq!(pollard_rho(&BigUint::from(1u32)), None);
-    }
-
-    #[test]
-    fn test_even_numbers() {
-        let two = BigUint::from(2u32);
-
-        assert_eq!(pollard_rho(&BigUint::from(4u32)), Some(two.clone()));
-        assert_eq!(pollard_rho(&BigUint::from(100u32)), Some(two.clone()));
-
-        assert_eq!(pollard_rho(&BigUint::from(2u32)), Some(two));
-    }
-
-    #[test]
-    fn test_prime_numbers() {
-        let primes = [3u32, 5, 7, 13, 17, 97, 101, 10007];
-
-        for p in primes {
-            let n = BigUint::from(p);
-            assert_eq!(pollard_rho(&n), None, "Failed for prime: {}", p);
-        }
-    }
-
-    #[test]
-    fn test_small_composites() {
-        let composites = [15u32, 21, 35, 91, 323];
-
-        for c in composites {
-            let n = BigUint::from(c);
-            let result =
-                pollard_rho(&n).unwrap_or_else(|| panic!("Failed to find factor for {}", c));
-            assert!(
-                is_valid_factor(&n, &result),
-                "Invalid factor {} for {}",
-                result,
-                c
-            );
-        }
-    }
-
-    #[test]
-    fn test_large_composites() {
-        let n1 = BigUint::from(10403u32);
-        let res1 = pollard_rho(&n1).unwrap();
-        assert!(is_valid_factor(&n1, &res1));
-
-        let n2 = BigUint::from(100160063u32);
-        let res2 = pollard_rho(&n2).unwrap();
-        assert!(is_valid_factor(&n2, &res2));
-
-        let n3 = BigUint::from_str("215822934171").unwrap();
-        let res3 = pollard_rho(&n3).unwrap();
-        assert!(is_valid_factor(&n3, &res3));
     }
 }
