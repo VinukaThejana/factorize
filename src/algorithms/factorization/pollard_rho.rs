@@ -1,4 +1,5 @@
-use crate::algorithms::{absolute_difference, prime::is_prime};
+use crate::algorithms::{factorization::absolute_difference, prime::is_prime};
+
 use num_bigint::{BigUint, RandBigInt};
 use num_integer::Integer;
 use num_traits::One;

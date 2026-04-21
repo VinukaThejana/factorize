@@ -1,4 +1,5 @@
-use crate::algorithms::{absolute_difference, pseudorandom_polynomial};
+use crate::algorithms::factorization::{absolute_difference, pseudorandom_polynomial};
+
 use num_bigint::{BigUint, RandBigInt};
 use num_integer::Integer;
 use num_traits::One;
