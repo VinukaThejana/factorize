@@ -84,10 +84,6 @@ pub fn is_prime(candidate: &BigUint, num_iterations: u32) -> bool {
     true
 }
 
-pub fn is_prime_u64(candidate: u64, num_iterations: u32) -> bool {
-    is_prime(&BigUint::from(candidate), num_iterations)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

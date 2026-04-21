@@ -1,5 +1,8 @@
 use clap::{Parser, Subcommand};
-use pollard_rho::algorithms::factorize;
+use pollard_rho::{
+    algorithms::factorize,
+    util::{self},
+};
 
 #[derive(Parser)]
 #[command(name = "factorize")]
@@ -48,7 +51,7 @@ enum Commands {
 
         /// Number of Miller-Rabin rounds. Higher = more accurate, slower. Default: 20.
         #[arg(short, long, default_value_t = 20, value_name = "N")]
-        rounds: usize,
+        rounds: u32,
 
         /// Print detailed reasoning alongside with the verdict
         #[arg(short, long)]
@@ -66,6 +69,10 @@ fn main() {
             verify,
             rounds,
         } => factorize::pollard_rho_brent(&numbers, timing, verify, rounds),
-        _ => unimplemented!(),
+        Commands::IsPrime {
+            numbers,
+            rounds,
+            verbose,
+        } => util::is_prime(&numbers, rounds, verbose),
     }
 }
