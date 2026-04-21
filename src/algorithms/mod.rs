@@ -1,6 +1,8 @@
+use crate::algorithms::pollard_brent::pollard_rho_brent;
 use num_bigint::BigUint;
 
-pub mod pollard;
+pub mod factorization;
+pub mod factorize;
 pub mod pollard_brent;
 pub mod prime;
 

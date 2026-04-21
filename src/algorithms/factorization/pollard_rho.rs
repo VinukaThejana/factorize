@@ -26,10 +26,10 @@ use num_traits::One;
 /// use num_bigint::BigUint;
 ///
 /// let n = BigUint::from(35u32); // 35 = 5 × 7
-/// let factor = pollard_rho(&n);
+/// let factor = find_factor(&n);
 /// assert!(factor == Some(BigUint::from(5u32)) || factor == Some(BigUint::from(7u32)));
 /// ```
-pub fn pollard_rho(n: &BigUint) -> Option<BigUint> {
+pub fn find_factor(n: &BigUint) -> Option<BigUint> {
     let one = BigUint::one();
     let two = BigUint::from(2u32);
 

@@ -35,10 +35,10 @@ use num_traits::One;
 /// use num_bigint::BigUint;
 ///
 /// let n = BigUint::from(35u32); // 35 = 5 × 7
-/// let factor = pollard_rho_brent(&n);
+/// let factor = find_factor(&n);
 /// assert!(factor == Some(BigUint::from(5u32)) || factor == Some(BigUint::from(7u32)));
 /// ```
-pub fn pollard_rho_brent(n: &BigUint) -> Option<BigUint> {
+pub fn find_factor(n: &BigUint) -> Option<BigUint> {
     let one: BigUint = BigUint::one();
     let two = BigUint::from(2u32);
 
@@ -134,18 +134,18 @@ mod tests {
 
     #[test]
     fn test_edge_cases() {
-        assert_eq!(pollard_rho_brent(&BigUint::from(0u32)), None);
-        assert_eq!(pollard_rho_brent(&BigUint::from(1u32)), None);
+        assert_eq!(find_factor(&BigUint::from(0u32)), None);
+        assert_eq!(find_factor(&BigUint::from(1u32)), None);
     }
 
     #[test]
     fn test_even_numbers() {
         let two = BigUint::from(2u32);
 
-        assert_eq!(pollard_rho_brent(&BigUint::from(4u32)), Some(two.clone()));
-        assert_eq!(pollard_rho_brent(&BigUint::from(100u32)), Some(two.clone()));
+        assert_eq!(find_factor(&BigUint::from(4u32)), Some(two.clone()));
+        assert_eq!(find_factor(&BigUint::from(100u32)), Some(two.clone()));
 
-        assert_eq!(pollard_rho_brent(&BigUint::from(2u32)), Some(two));
+        assert_eq!(find_factor(&BigUint::from(2u32)), Some(two));
     }
 
     #[test]
@@ -154,7 +154,7 @@ mod tests {
 
         for p in primes {
             let n = BigUint::from(p);
-            assert_eq!(pollard_rho_brent(&n), None, "Failed for prime: {}", p);
+            assert_eq!(find_factor(&n), None, "Failed for prime: {}", p);
         }
     }
 
@@ -165,7 +165,7 @@ mod tests {
         for c in composites {
             let n = BigUint::from(c);
             let result =
-                pollard_rho_brent(&n).unwrap_or_else(|| panic!("Failed to find factor for {}", c));
+                find_factor(&n).unwrap_or_else(|| panic!("Failed to find factor for {}", c));
             assert!(
                 is_valid_factor(&n, &result),
                 "Invalid factor {} for {}",
@@ -178,15 +178,15 @@ mod tests {
     #[test]
     fn test_large_composites() {
         let n1 = BigUint::from(10403u32);
-        let res1 = pollard_rho_brent(&n1).unwrap();
+        let res1 = find_factor(&n1).unwrap();
         assert!(is_valid_factor(&n1, &res1));
 
         let n2 = BigUint::from(100160063u32);
-        let res2 = pollard_rho_brent(&n2).unwrap();
+        let res2 = find_factor(&n2).unwrap();
         assert!(is_valid_factor(&n2, &res2));
 
         let n3 = BigUint::from_str("215822934171").unwrap();
-        let res3 = pollard_rho_brent(&n3).unwrap();
+        let res3 = find_factor(&n3).unwrap();
         assert!(is_valid_factor(&n3, &res3));
     }
 }
